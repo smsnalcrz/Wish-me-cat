@@ -121,11 +121,6 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
           className="mobile-joystick-base"
           onTouchStart={handleJoystickTouchStart}
           style={{
-            position: 'absolute',
-            bottom: 'max(20px, calc(12px + env(safe-area-inset-bottom, 12px)))',
-            left: 'max(20px, calc(12px + env(safe-area-inset-left, 12px)))',
-            width: '110px',
-            height: '110px',
             background: 'rgba(9, 8, 26, 0.85)',
             border: '2px solid #38bdf8',
             boxShadow: '0 0 16px rgba(56, 189, 248, 0.25)',
@@ -153,11 +148,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
 
       {/* 2. Floating Pixel Action Buttons (Bottom Right) */}
       <div
-        className="pointer-events-auto"
+        className="mobile-action-stack pointer-events-auto"
         style={{
-          position: 'absolute',
-          bottom: 'max(20px, calc(12px + env(safe-area-inset-bottom, 12px)))',
-          right: 'max(20px, calc(12px + env(safe-area-inset-right, 12px)))',
           display: 'flex',
           flexDirection: 'column',
           gap: '10px',
@@ -185,10 +177,11 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
           <button
             className="cosmic-button"
             onClick={(e) => { e.stopPropagation(); onInteract(); }}
-            style={{ padding: '12px 18px', background: '#0284c7', display: 'flex', alignItems: 'center', gap: '8px' }}
+            aria-label={interactionPrompt}
+            style={{ padding: '12px 14px', background: '#0284c7', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <PixelFishingRodIcon size={18} />
-            <span>{interactionPrompt.includes('Fish') ? 'CAST ROD' : interactionPrompt.replace('Press [E] to ', '').toUpperCase()}</span>
+            <span>{interactionPrompt.includes('Fish') ? 'CAST ROD' : 'INTERACT'}</span>
           </button>
         )}
 
