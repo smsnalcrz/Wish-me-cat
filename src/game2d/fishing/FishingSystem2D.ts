@@ -72,6 +72,7 @@ export class FishingSystem2D {
   // UI Event Callbacks
   public onStateChange?: (state: GameState) => void;
   public onMinigameUpdate?: (mg: MinigameState2D) => void;
+  private minigameUiElapsed = 0;
   public onCatchSuccess?: (result: CatchResult) => void;
   public onNotification?: (title: string, msg: string) => void;
 
@@ -310,6 +311,7 @@ export class FishingSystem2D {
     this.bobber.isReeling = true;
     this.cat.setAnimState('fish_reel');
     this.setState('minigame');
+    this.minigameUiElapsed = 0;
     this.onMinigameUpdate?.({ ...this.minigame });
   }
 
@@ -349,7 +351,12 @@ export class FishingSystem2D {
       this.minigame.tension = Math.max(5, this.minigame.tension - 4 * delta);
     }
 
-    this.onMinigameUpdate?.({ ...this.minigame });
+    // React only needs the cursor at display cadence; fishing physics stays on every update.
+    this.minigameUiElapsed += delta;
+    if (this.minigameUiElapsed >= 1 / 20) {
+      this.minigameUiElapsed = 0;
+      this.onMinigameUpdate?.({ ...this.minigame });
+    }
   }
 
   // Handle Player Reeling Action (Click or Spacebar)

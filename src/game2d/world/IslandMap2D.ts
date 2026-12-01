@@ -478,6 +478,7 @@ export class IslandMap2D {
     // 8. Ground Grass Tufts & Wildflowers / Spores
     this.grassTufts.forEach(tuft => {
       const p = camera.worldToScreen(tuft.x, tuft.y);
+      if (!this.isOnScreen(camera, p.x, p.y, 12 * scale)) return;
       const px = Math.floor(p.x);
       const py = Math.floor(p.y);
       const s = Math.max(1, Math.floor(scale));
@@ -514,6 +515,7 @@ export class IslandMap2D {
       const p = camera.worldToScreen(stone.x, stone.y);
       const sw = stone.w * scale;
       const sh = stone.h * scale;
+      if (!this.isOnScreen(camera, p.x, p.y, Math.max(sw, sh))) return;
 
       // Shadow below stone
       ctx.fillStyle = config.palette.cliffDrop;
@@ -899,6 +901,8 @@ export class IslandMap2D {
 
     // Trees & Props (Supporting All Handcrafted Multi-World Sprites!)
     this.trees.forEach(tree => {
+      const screen = camera.worldToScreen(tree.x, tree.y);
+      if (!this.isOnScreen(camera, screen.x, screen.y, 70 * scale)) return;
       drawList.push({
         y: tree.y,
         draw: () => {
@@ -988,6 +992,7 @@ export class IslandMap2D {
     // Layer 5: Regional Ambient Particles (Petals, Spores, Comet Sparks, Diamond Dust, Mist, Void Embers)
     this.ambientParticles.forEach(p => {
       const pScreen = camera.worldToScreen(p.x, p.y);
+      if (!this.isOnScreen(camera, pScreen.x, pScreen.y, 8 * scale)) return;
       ctx.save();
       ctx.translate(pScreen.x, pScreen.y);
       ctx.rotate(p.rot);
@@ -1001,6 +1006,7 @@ export class IslandMap2D {
     this.fireflies.forEach(ff => {
       const p = camera.worldToScreen(ff.x, ff.y);
       const rad = (3 + Math.sin(ff.phase) * 1.5) * scale;
+      if (!this.isOnScreen(camera, p.x, p.y, rad * 3)) return;
 
       const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 3);
       grad.addColorStop(0, ff.color);
@@ -1041,6 +1047,7 @@ export class IslandMap2D {
     lanternPositions.forEach(lp => {
       const p = camera.worldToScreen(lp.x, lp.y);
       const rad = lp.radius * scale;
+      if (!this.isOnScreen(camera, p.x, p.y, rad * 1.08)) return;
       const pulse = 1.0 + Math.sin(time * 3 + lp.x) * 0.08;
       const grad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, rad * pulse);
       grad.addColorStop(0, config.palette.lightingColor);
@@ -1054,55 +1061,64 @@ export class IslandMap2D {
 
     // 2. Tackle & Stars Emporium
     const shop = camera.worldToScreen(205, -70);
-    const shopPulse = 1.0 + Math.sin(time * 2.2) * 0.05;
-    const shopGrad = ctx.createRadialGradient(shop.x, shop.y, 4, shop.x, shop.y, 75 * scale * shopPulse);
-    shopGrad.addColorStop(0, 'rgba(251, 191, 36, 0.30)');
-    shopGrad.addColorStop(0.4, 'rgba(245, 158, 11, 0.12)');
-    shopGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = shopGrad;
-    ctx.beginPath();
-    ctx.arc(shop.x, shop.y, 75 * scale * shopPulse, 0, Math.PI * 2);
-    ctx.fill();
+    if (this.isOnScreen(camera, shop.x, shop.y, 80 * scale)) {
+      const shopPulse = 1.0 + Math.sin(time * 2.2) * 0.05;
+      const shopGrad = ctx.createRadialGradient(shop.x, shop.y, 4, shop.x, shop.y, 75 * scale * shopPulse);
+      shopGrad.addColorStop(0, 'rgba(251, 191, 36, 0.30)');
+      shopGrad.addColorStop(0.4, 'rgba(245, 158, 11, 0.12)');
+      shopGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = shopGrad;
+      ctx.beginPath();
+      ctx.arc(shop.x, shop.y, 75 * scale * shopPulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // 3. Felis Major Constellation Altar
     const altar = camera.worldToScreen(-195, 95);
-    const altarPulse = 1.0 + Math.sin(time * 2.8) * 0.1;
-    const altarGrad = ctx.createRadialGradient(altar.x, altar.y, 4, altar.x, altar.y, 80 * scale * altarPulse);
-    altarGrad.addColorStop(0, 'rgba(168, 85, 247, 0.32)');
-    altarGrad.addColorStop(0.5, 'rgba(126, 34, 206, 0.10)');
-    altarGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = altarGrad;
-    ctx.beginPath();
-    ctx.arc(altar.x, altar.y, 80 * scale * altarPulse, 0, Math.PI * 2);
-    ctx.fill();
+    if (this.isOnScreen(camera, altar.x, altar.y, 88 * scale)) {
+      const altarPulse = 1.0 + Math.sin(time * 2.8) * 0.1;
+      const altarGrad = ctx.createRadialGradient(altar.x, altar.y, 4, altar.x, altar.y, 80 * scale * altarPulse);
+      altarGrad.addColorStop(0, 'rgba(168, 85, 247, 0.32)');
+      altarGrad.addColorStop(0.5, 'rgba(126, 34, 206, 0.10)');
+      altarGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = altarGrad;
+      ctx.beginPath();
+      ctx.arc(altar.x, altar.y, 80 * scale * altarPulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // 4. Cosmic Realm Gateway
     const portal = camera.worldToScreen(195, 95);
-    const portalPulse = 1.0 + Math.sin(time * 3.5) * 0.12;
-    const portalGrad = ctx.createRadialGradient(portal.x, portal.y, 6, portal.x, portal.y, 85 * scale * portalPulse);
-    portalGrad.addColorStop(0, 'rgba(6, 182, 212, 0.35)');
-    portalGrad.addColorStop(0.4, 'rgba(217, 70, 239, 0.15)');
-    portalGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = portalGrad;
-    ctx.beginPath();
-    ctx.arc(portal.x, portal.y, 85 * scale * portalPulse, 0, Math.PI * 2);
-    ctx.fill();
+    if (this.isOnScreen(camera, portal.x, portal.y, 96 * scale)) {
+      const portalPulse = 1.0 + Math.sin(time * 3.5) * 0.12;
+      const portalGrad = ctx.createRadialGradient(portal.x, portal.y, 6, portal.x, portal.y, 85 * scale * portalPulse);
+      portalGrad.addColorStop(0, 'rgba(6, 182, 212, 0.35)');
+      portalGrad.addColorStop(0.4, 'rgba(217, 70, 239, 0.15)');
+      portalGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = portalGrad;
+      ctx.beginPath();
+      ctx.arc(portal.x, portal.y, 85 * scale * portalPulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // 5. Celestial Wishing Fountain
     const wishing = camera.worldToScreen(0, -165);
-    const wishPulse = 1.0 + Math.sin(time * 2.0) * 0.08;
-    const wishGrad = ctx.createRadialGradient(wishing.x, wishing.y, 4, wishing.x, wishing.y, 78 * scale * wishPulse);
-    wishGrad.addColorStop(0, 'rgba(253, 224, 71, 0.28)');
-    wishGrad.addColorStop(0.5, 'rgba(244, 114, 182, 0.10)');
-    wishGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = wishGrad;
-    ctx.beginPath();
-    ctx.arc(wishing.x, wishing.y, 78 * scale * wishPulse, 0, Math.PI * 2);
-    ctx.fill();
+    if (this.isOnScreen(camera, wishing.x, wishing.y, 85 * scale)) {
+      const wishPulse = 1.0 + Math.sin(time * 2.0) * 0.08;
+      const wishGrad = ctx.createRadialGradient(wishing.x, wishing.y, 4, wishing.x, wishing.y, 78 * scale * wishPulse);
+      wishGrad.addColorStop(0, 'rgba(253, 224, 71, 0.28)');
+      wishGrad.addColorStop(0.5, 'rgba(244, 114, 182, 0.10)');
+      wishGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = wishGrad;
+      ctx.beginPath();
+      ctx.arc(wishing.x, wishing.y, 78 * scale * wishPulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // 6. Bioluminescent / Alien Ground Glows
     this.trees.filter(t => t.type.includes('mushroom') || t.type.includes('crystal')).forEach(m => {
       const mp = camera.worldToScreen(m.x, m.y);
+      if (!this.isOnScreen(camera, mp.x, mp.y, 26 * scale)) return;
       const mPulse = 1.0 + Math.sin(time * 3 + m.x * 0.2) * 0.15;
       const mGrad = ctx.createRadialGradient(mp.x, mp.y, 1, mp.x, mp.y, 22 * scale * mPulse);
       mGrad.addColorStop(0, config.palette.lightingColor);
@@ -1115,5 +1131,9 @@ export class IslandMap2D {
     });
 
     ctx.restore();
+  }
+
+  private isOnScreen(camera: Camera2D, x: number, y: number, margin: number): boolean {
+    return x >= -margin && y >= -margin && x <= camera.viewportWidth + margin && y <= camera.viewportHeight + margin;
   }
 }

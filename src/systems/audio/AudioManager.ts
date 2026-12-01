@@ -42,6 +42,7 @@ export class AudioManager {
   private masterVol: number = 1.0;
   private bgmVol: number = 0.7;
   private sfxVol: number = 0.9;
+  private resumeBgmOnVisible = false;
 
   private constructor() {
     const data = SaveManager.getData();
@@ -49,7 +50,22 @@ export class AudioManager {
     this.bgmVol = data.bgmVolume ?? 0.7;
     this.sfxVol = data.sfxVolume ?? 0.9;
     this.currentTrackId = data.bgmTrack ?? 'space_sprinkles';
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
   }
+
+  private handleVisibilityChange = (): void => {
+    if (document.hidden) {
+      this.resumeBgmOnVisible = Boolean(this.bgmAudio && !this.bgmAudio.paused);
+      this.bgmAudio?.pause();
+      void this.ctx?.suspend();
+    } else {
+      if (this.resumeBgmOnVisible) {
+        void this.bgmAudio?.play().catch(() => {});
+        this.resumeBgmOnVisible = false;
+      }
+      if (this.ctx?.state === 'suspended') void this.ctx.resume();
+    }
+  };
 
   public static getInstance(): AudioManager {
     if (!this.instance) {

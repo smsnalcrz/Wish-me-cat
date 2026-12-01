@@ -83,13 +83,13 @@ export class PixelCat {
 
   private currentRodColor?: string;
 
-  constructor(breed: CatBreed = 'celestial', initialX: number = 0, initialY: number = 180, rodColor?: string) {
+  constructor(breed: CatBreed = 'celestial', initialX: number = 0, initialY: number = 180, rodColor?: string, rodId: string = 'rod_starlight') {
     this.breed = breed;
     this.currentRodColor = rodColor;
     this.x = initialX;
     this.y = initialY;
     this.loader = CharacterPackLoader.getInstance();
-    this.loader.preloadBreed(breed);
+    this.loader.preloadBreed(breed, rodId);
     this.spriteSheet = generateCatSpriteSheet(breed, rodColor);
   }
 
@@ -119,11 +119,12 @@ export class PixelCat {
   public setBreed(newBreed: CatBreed, rodColor?: string): void {
     this.breed = newBreed;
     if (rodColor !== undefined) this.currentRodColor = rodColor;
-    this.loader.preloadBreed(newBreed);
+    this.loader.preloadBreed(newBreed, getEquippedRod(SaveManager.getData()).id);
     this.spriteSheet = generateCatSpriteSheet(newBreed, this.currentRodColor);
   }
 
   public setEquippedRodColor(rodColor: string): void {
+    this.loader.preloadRod(this.breed, getEquippedRod(SaveManager.getData()).id);
     if (this.currentRodColor !== rodColor) {
       this.currentRodColor = rodColor;
       this.spriteSheet = generateCatSpriteSheet(this.breed, rodColor);

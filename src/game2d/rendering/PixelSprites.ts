@@ -49,7 +49,7 @@ export function createPixelCanvas(width: number, height: number): { canvas: HTML
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   return { canvas, ctx };
 }

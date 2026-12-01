@@ -38,6 +38,9 @@ export class GameEngine2D {
   private lastTime: number = 0;
   private lastTouchTime: number = 0;
   private animFrameId: number | null = null;
+  private resizeFrameId: number | null = null;
+  private lastPrompt: string | null = null;
+  private readonly mobileFrameInterval: number;
   private callbacks: GameEngine2DCallbacks;
   private handleMouseDown?: (event: MouseEvent) => void;
   private handleTouchStart?: (event: TouchEvent) => void;
@@ -47,20 +50,22 @@ export class GameEngine2D {
 
   constructor(canvas: HTMLCanvasElement, callbacks: GameEngine2DCallbacks, initialBreed: CatBreed = 'celestial', initialRegion: string = 'region_moonpool') {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    // The playfield is write-only. A readback context forces software rasterization.
+    this.ctx = canvas.getContext('2d', { alpha: false })!;
     this.ctx.imageSmoothingEnabled = false;
     this.callbacks = callbacks;
+    this.mobileFrameInterval = window.matchMedia('(pointer: coarse)').matches ? 1000 / 30 : 0;
 
     // Viewport & Camera
     this.camera = new Camera2D(canvas.clientWidth || 800, canvas.clientHeight || 600);
     this.input = new InputManager2D();
     this.map = new IslandMap2D();
-    this.map.setRegion(initialRegion);
+    if (initialRegion !== 'region_moonpool') this.map.setRegion(initialRegion);
 
     // Entities
     const initialSave = SaveManager.getData();
     const initialRod = getEquippedRod(initialSave);
-    this.cat = new PixelCat(initialBreed, 0, 180, initialRod.rodColor);
+    this.cat = new PixelCat(initialBreed, 0, 180, initialRod.rodColor, initialRod.id);
     this.bobber = new Bobber2D();
     this.fishing = new FishingSystem2D(this.cat, this.bobber, this.map.water);
 
@@ -77,6 +82,7 @@ export class GameEngine2D {
   private setupListeners(): void {
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('orientationchange', this.handleResize);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
 
     // Click and touch handler for interactions, cat petting, and minigames
     const handlePointerAction = (clientX: number, clientY: number) => {
@@ -122,7 +128,11 @@ export class GameEngine2D {
   }
 
   private handleResize = (): void => {
-    this.resize();
+    if (this.resizeFrameId !== null) return;
+    this.resizeFrameId = requestAnimationFrame(() => {
+      this.resizeFrameId = null;
+      this.resize();
+    });
   };
 
   public resize(): void {
@@ -131,13 +141,20 @@ export class GameEngine2D {
     const width = Math.floor(rect.width || window.innerWidth);
     const height = Math.floor(rect.height || window.innerHeight);
 
-    // Use device pixel ratio supporting up to 3x Retina Super XDR displays (iPhone 12/13/14/15/16 Pro)
-    // Eliminates 1.5x fractional GPU upscaling blur and jagged stair-stepping
+    // Pixel art needs fewer backing pixels than photographs. Bound canvas memory
+    // and fill cost while CSS nearest-neighbor scaling preserves hard edges.
     const rawDpr = window.devicePixelRatio || 1;
-    const dpr = Math.min(Math.max(rawDpr, 1), 3);
+    const isPhone = window.matchMedia('(pointer: coarse)').matches && width <= 600;
+    const pixelBudget = isPhone ? 600_000 : 4_000_000;
+    const dpr = Math.max(1, Math.min(rawDpr, isPhone ? 1.25 : 2, Math.sqrt(pixelBudget / (width * height))));
 
-    this.canvas.width = Math.round(width * dpr);
-    this.canvas.height = Math.round(height * dpr);
+    const backingWidth = Math.round(width * dpr);
+    const backingHeight = Math.round(height * dpr);
+    if (this.canvas.width === backingWidth && this.canvas.height === backingHeight &&
+        this.camera.viewportWidth === width && this.camera.viewportHeight === height) return;
+
+    this.canvas.width = backingWidth;
+    this.canvas.height = backingHeight;
     this.canvas.style.width = '100%';
     this.canvas.style.height = '100%';
 
@@ -146,13 +163,21 @@ export class GameEngine2D {
     this.ctx.imageSmoothingEnabled = false;
 
     this.camera.resize(width, height);
+    if (this.isRunning && this.isPaused) this.render(performance.now() / 1000);
   }
 
   public start(): void {
     if (this.isRunning) return;
     this.isRunning = true;
     this.lastTime = performance.now();
-    this.loop(this.lastTime);
+    this.render(this.lastTime / 1000);
+    this.requestFrame();
+  }
+
+  private requestFrame(): void {
+    if (this.isRunning && !this.isPaused && !document.hidden && this.animFrameId === null) {
+      this.animFrameId = requestAnimationFrame(this.loop);
+    }
   }
 
   public stop(): void {
@@ -165,8 +190,10 @@ export class GameEngine2D {
 
   public destroy(): void {
     this.stop();
+    if (this.resizeFrameId !== null) cancelAnimationFrame(this.resizeFrameId);
     window.removeEventListener('resize', this.handleResize);
     window.removeEventListener('orientationchange', this.handleResize);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     if (this.handleMouseDown) this.canvas.removeEventListener('mousedown', this.handleMouseDown);
     if (this.handleTouchStart) this.canvas.removeEventListener('touchstart', this.handleTouchStart);
     this.input.destroy();
@@ -176,13 +203,32 @@ export class GameEngine2D {
     if (this.isPaused === paused) return;
     this.isPaused = paused;
     this.input.setMovementLocked(paused);
+    if (paused) {
+      if (this.animFrameId !== null) cancelAnimationFrame(this.animFrameId);
+      this.animFrameId = null;
+      if (this.isRunning) this.render(performance.now() / 1000);
+    } else {
+      this.lastTime = performance.now();
+      this.requestFrame();
+    }
   }
+
+  private handleVisibilityChange = (): void => {
+    if (document.hidden) {
+      if (this.animFrameId !== null) cancelAnimationFrame(this.animFrameId);
+      this.animFrameId = null;
+    } else {
+      this.lastTime = performance.now();
+      this.requestFrame();
+    }
+  };
 
   public setCatBreed(breed: CatBreed): void {
     this.cat.setBreed(breed);
   }
 
   public setRegion(regionId: string): void {
+    if (this.map.currentRegionId === regionId) return;
     this.map.setRegion(regionId);
   }
 
@@ -209,7 +255,13 @@ export class GameEngine2D {
   }
 
   private loop = (currentTime: number): void => {
-    if (!this.isRunning) return;
+    this.animFrameId = null;
+    if (!this.isRunning || this.isPaused || document.hidden) return;
+
+    if (this.mobileFrameInterval && currentTime - this.lastTime < this.mobileFrameInterval) {
+      this.requestFrame();
+      return;
+    }
 
     const delta = Math.min((currentTime - this.lastTime) / 1000, 0.1);
     this.lastTime = currentTime;
@@ -217,7 +269,7 @@ export class GameEngine2D {
     this.update(delta, currentTime / 1000);
     this.render(currentTime / 1000);
 
-    this.animFrameId = requestAnimationFrame(this.loop);
+    this.requestFrame();
   };
 
   private update(delta: number, time: number): void {
@@ -253,10 +305,17 @@ export class GameEngine2D {
     if (isExploring) {
       const nearest = this.map.stationManager.getNearestStation(this.cat.x, this.cat.y);
       this.currentPromptStation = nearest;
-      this.callbacks.onPromptChange(nearest ? nearest.prompt : null);
+      const prompt = nearest ? nearest.prompt : null;
+      if (prompt !== this.lastPrompt) {
+        this.lastPrompt = prompt;
+        this.callbacks.onPromptChange(prompt);
+      }
     } else {
       this.currentPromptStation = null;
-      this.callbacks.onPromptChange(null);
+      if (this.lastPrompt !== null) {
+        this.lastPrompt = null;
+        this.callbacks.onPromptChange(null);
+      }
     }
   }
 

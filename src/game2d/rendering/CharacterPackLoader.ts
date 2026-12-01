@@ -63,31 +63,27 @@ export class CharacterPackLoader {
     return CharacterPackLoader.instance;
   }
 
-  constructor() {
-    this.preloadBreed('celestial');
-  }
-
-  // Preload all sheets and portraits for a breed
-  public preloadBreed(breed: CatBreed): void {
+  // Preload the active breed and equipped rod; other rod sheets load on demand.
+  public preloadBreed(breed: CatBreed, equippedRodId: string = 'rod_starlight'): void {
     const anims: CharacterAnimationName[] = [
       'idle', 'walk', 'walk_up', 'walk_down', 'run', 'run_up', 'run_down',
-      'sit', 'sleep', 'happy', 'petting', 'fishing', 'fishing_reaction', 'jump'
+      'sit', 'sleep', 'happy', 'petting', 'jump'
     ];
     for (const anim of anims) {
       this.getSpriteSheet(breed, anim);
     }
 
-    // Also preload equipped rod sheets
-    const rods = ['rod_starlight', 'rod_bamboo', 'rod_nebula', 'rod_abyssal', 'rod_solaris', 'rod_supernova'];
-    for (const rod of rods) {
-      this.getSpriteSheet(breed, 'fishing', rod);
-      this.getSpriteSheet(breed, 'fishing_reaction', rod);
-    }
+    this.preloadRod(breed, equippedRodId);
 
     const portraits: CharacterPortraitName[] = ['front', 'side', 'back', 'icon'];
     for (const portrait of portraits) {
       this.getPortrait(breed, portrait);
     }
+  }
+
+  public preloadRod(breed: CatBreed, rodId: string): void {
+    this.getSpriteSheet(breed, 'fishing', rodId);
+    this.getSpriteSheet(breed, 'fishing_reaction', rodId);
   }
 
   // Retrieve or create HTMLImageElement for an animation sprite sheet

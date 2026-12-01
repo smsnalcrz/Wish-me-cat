@@ -173,6 +173,7 @@ export class StarpondWater2D {
         name: creature.name
       });
     });
+    this.fishRoster.sort((a, b) => a.depth - b.depth);
 
     // 3. Floating Surface Debris Tailored to World (Petals, Spores, Ice Shards, Ember Sparks)
     this.petals = [];
@@ -482,9 +483,7 @@ export class StarpondWater2D {
     // =========================================================================
     // STEP 6: VOLUMETRIC 3D SHADED FISH WITH DYNAMIC CAST SHADOWS (Multi-Depth)
     // =========================================================================
-    const sortedFish = [...this.fishRoster].sort((a, b) => a.depth - b.depth);
-
-    sortedFish.forEach(fish => {
+    this.fishRoster.forEach(fish => {
       const fx = this.centerX + fish.orbitCenterX + Math.cos(fish.angle) * fish.orbitRx;
       const fy = this.centerY + fish.orbitCenterY + Math.sin(fish.angle) * fish.orbitRy;
       const fScreen = camera.worldToScreen(fx, fy + (drop * 0.45) / scale);
