@@ -9,10 +9,10 @@ import { CatBreed } from '../../types/game';
 import {
   CatSpriteSheet,
   generateCatSpriteSheet,
-  generateAccessorySprite,
   generateHeartParticleSprite,
   generateZzzBubbleSprite
 } from '../rendering/PixelSprites';
+import { drawCatAccessoryLayer, drawNativeOverlay, generateFishingRodSprite } from '../rendering/CatEquipmentSprites';
 import { CharacterPackLoader, CharacterAnimationName, ANIMATION_METADATA } from '../rendering/CharacterPackLoader';
 import { Camera2D } from '../core/Camera2D';
 import { SaveManager } from '../../systems/save/SaveManager';
@@ -68,8 +68,6 @@ export class PixelCat {
   private trailTimer: number = 0;
   private particles: CatEffectParticle[] = [];
 
-  // Accessory Canvas Caches
-  private accessoryCache: Map<string, HTMLCanvasElement> = new Map();
   private heartSprite: HTMLCanvasElement | null = null;
   private zzzSprite: HTMLCanvasElement | null = null;
 
@@ -93,16 +91,6 @@ export class PixelCat {
     this.loader = CharacterPackLoader.getInstance();
     this.loader.preloadBreed(breed);
     this.spriteSheet = generateCatSpriteSheet(breed, rodColor);
-  }
-
-  // Pre-cached procedural accessory generator
-  private getAccessorySprite(id: string): HTMLCanvasElement {
-    let sprite = this.accessoryCache.get(id);
-    if (!sprite) {
-      sprite = generateAccessorySprite(id);
-      this.accessoryCache.set(id, sprite);
-    }
-    return sprite;
   }
 
   // Pet / cuddle interaction reaction
@@ -379,28 +367,15 @@ export class PixelCat {
     const equippedCape = curSave.equippedAccessories?.cape;
     const equippedCharm = curSave.equippedAccessories?.charm;
 
-    // 2. Underlayer Accessories: Cape behind body when facing down or sideways
-    if (equippedCape && this.facing !== 'up') {
-      ctx.save();
-      const capeSprite = this.getAccessorySprite(equippedCape);
-      const capeW = 20 * scale;
-      const capeH = 16 * scale;
-      let capeX = screen.x - capeW / 2;
-      const capeY = screen.y - 18 * scale + netBob;
-      if (this.facing === 'left') {
-        capeX = screen.x + 3 * scale;
-      } else if (this.facing === 'right') {
-        capeX = screen.x - capeW - 3 * scale;
-      }
-      ctx.drawImage(capeSprite, Math.round(capeX), Math.round(capeY), Math.round(capeW), Math.round(capeH));
-      ctx.restore();
-    }
-
-    // 3. Render High-Definition Character Pack Sprite
+    // Draw equipment in the same 128px coordinate grid as the character pack.
+    // This keeps hats and charms attached to the cat instead of enlarging them.
     const destSize = 44 * scale;
     const flipX = this.facing === 'left';
     const packAnim = this.getPackAnimationName();
     const equippedRod = getEquippedRod(curSave);
+    const equipped = { hat: equippedHat, cape: equippedCape, charm: equippedCharm };
+
+    drawCatAccessoryLayer(ctx, equipped, this.facing, this.animState, 'under', screen.x, screen.y, destSize, flipX, netBob);
 
     let drawn = false;
 
@@ -421,65 +396,17 @@ export class PixelCat {
       );
     }
 
-    // 4. Fallback to procedural sprite if image asset is not yet loaded
     if (!drawn) {
       this.renderFallbackSprite(ctx, screen, scale, flipX);
     }
 
-    // 5. Overlayer Accessories: Cape over back when facing away from camera
-    if (equippedCape && this.facing === 'up') {
-      ctx.save();
-      const capeSprite = this.getAccessorySprite(equippedCape);
-      const capeW = 22 * scale;
-      const capeH = 18 * scale;
-      const capeX = screen.x - capeW / 2;
-      const capeY = screen.y - 19 * scale + netBob;
-      ctx.drawImage(capeSprite, Math.round(capeX), Math.round(capeY), Math.round(capeW), Math.round(capeH));
-      ctx.restore();
+    if (drawn && (this.animState === 'fish_cast' || this.animState === 'fish_wait' || this.animState === 'fish_bite' || this.animState === 'fish_reel')) {
+      drawNativeOverlay(ctx, generateFishingRodSprite(equippedRod.id), screen.x, screen.y, destSize, flipX);
     }
 
-    // 6. Overlayer Accessories: Neck Charm (bell, pearl, amulet) when facing down or sideways
-    if (equippedCharm && this.facing !== 'up') {
-      ctx.save();
-      const charmSprite = this.getAccessorySprite(equippedCharm);
-      const charmSize = 12 * scale;
-      let charmX = screen.x - charmSize / 2;
-      const charmY = screen.y - 13 * scale + netBob;
-      if (this.facing === 'left') {
-        charmX = screen.x - 5 * scale;
-      } else if (this.facing === 'right') {
-        charmX = screen.x - 1 * scale;
-      }
-      ctx.drawImage(charmSprite, Math.round(charmX), Math.round(charmY), Math.round(charmSize), Math.round(charmSize));
-      ctx.restore();
-    }
+    drawCatAccessoryLayer(ctx, equipped, this.facing, this.animState, 'over', screen.x, screen.y, destSize, flipX, netBob);
 
-    // 7. Overlayer Accessories: Hat (straw hat, beret, wizard hood, crown)
-    if (equippedHat) {
-      ctx.save();
-      const hatSprite = this.getAccessorySprite(equippedHat);
-      const hatW = 22 * scale;
-      const hatH = 15 * scale;
-      let hatX = screen.x - hatW / 2;
-      let hatY = screen.y - 27 * scale + netBob;
-
-      if (this.animState === 'sleep') {
-        hatY += 5 * scale; // Cat sits/curls lower while sleeping
-      } else if (this.animState === 'sit') {
-        hatY += 3 * scale;
-      }
-
-      if (this.facing === 'left') {
-        hatX -= 2 * scale;
-      } else if (this.facing === 'right') {
-        hatX += 2 * scale;
-      }
-
-      ctx.drawImage(hatSprite, Math.round(hatX), Math.round(hatY), Math.round(hatW), Math.round(hatH));
-      ctx.restore();
-    }
-
-    // 8. Render Equipped Rod Tip Starlight Sparkle & Aura when fishing
+    // Rod tip light stays anchored to the native sprite tip.
     if (this.animState === 'fish_cast' || this.animState === 'fish_wait' || this.animState === 'fish_reel' || this.animState === 'fish_bite') {
       const tipPos = this.getRodTipWorldPos();
       const tipScreen = camera.worldToScreen(tipPos.x, tipPos.y);

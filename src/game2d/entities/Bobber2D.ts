@@ -5,7 +5,7 @@
  */
 
 import { Camera2D } from '../core/Camera2D';
-import { generateStarBobberSprite } from '../rendering/PixelSprites';
+import { generateNovaBeaconBobberSprite } from '../rendering/PixelSprites';
 
 export class Bobber2D {
   public x: number = 0;
@@ -21,12 +21,14 @@ export class Bobber2D {
   public castDuration: number = 0.65; // seconds
 
   private sprite: HTMLCanvasElement;
+  private biteSprite: HTMLCanvasElement;
   private floatTimer: number = 0;
   public isBiting: boolean = false;
   public isReeling: boolean = false;
 
   constructor() {
-    this.sprite = generateStarBobberSprite();
+    this.sprite = generateNovaBeaconBobberSprite();
+    this.biteSprite = generateNovaBeaconBobberSprite(true);
   }
 
   public startCast(fromX: number, fromY: number, toX: number, toY: number): void {
@@ -116,7 +118,7 @@ export class Bobber2D {
 
     ctx.beginPath();
     ctx.moveTo(tipScreen.x, tipScreen.y);
-    ctx.quadraticCurveTo(midX, midY, bobScreen.x, bobScreen.y);
+    ctx.quadraticCurveTo(midX, midY, bobScreen.x, bobScreen.y - 3 * camera.zoom);
     ctx.stroke();
 
     ctx.restore();
@@ -128,7 +130,8 @@ export class Bobber2D {
 
     const screen = camera.worldToScreen(this.x, this.y);
     const scale = camera.zoom;
-    const size = 16 * scale;
+    const width = 16 * scale;
+    const height = 20 * scale;
 
     ctx.save();
 
@@ -140,14 +143,26 @@ export class Bobber2D {
       ctx.fill();
     }
 
-    // Glowing Aura
-    ctx.fillStyle = 'rgba(250, 204, 21, 0.4)';
+    // Small halo stays behind the housing while the pixel sprite remains sharp.
+    ctx.fillStyle = this.isBiting || this.isReeling ? 'rgba(244, 114, 182, 0.4)' : 'rgba(250, 204, 21, 0.25)';
     ctx.beginPath();
-    ctx.arc(screen.x, screen.y, 6 * scale, 0, Math.PI * 2);
+    ctx.arc(screen.x, screen.y - 3 * scale, 7 * scale, 0, Math.PI * 2);
     ctx.fill();
 
-    // Sprite
-    ctx.drawImage(this.sprite, Math.round(screen.x - size / 2), Math.round(screen.y - size / 2), size, size);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      this.isBiting || this.isReeling ? this.biteSprite : this.sprite,
+      Math.round(screen.x - width / 2),
+      Math.round(screen.y - height * 0.65),
+      Math.round(width),
+      Math.round(height)
+    );
+
+    if (this.isInWater) {
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.75)';
+      ctx.fillRect(Math.round(screen.x - 9 * scale), Math.round(screen.y + 5 * scale), Math.round(5 * scale), Math.max(1, scale));
+      ctx.fillRect(Math.round(screen.x + 4 * scale), Math.round(screen.y + 5 * scale), Math.round(5 * scale), Math.max(1, scale));
+    }
 
     ctx.restore();
   }

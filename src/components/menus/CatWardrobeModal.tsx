@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { SaveData, CatBreed, CatAccessoryType } from '../../types/game';
 import { CAT_BREEDS, CatBreedData } from '../../data/catBreeds';
 import {
@@ -11,6 +11,7 @@ import {
   generateAccessorySprite
 } from '../../game2d/rendering/PixelSprites';
 import { CharacterPackLoader } from '../../game2d/rendering/CharacterPackLoader';
+import { drawCatAccessoryLayer } from '../../game2d/rendering/CatEquipmentSprites';
 import { SaveManager } from '../../systems/save/SaveManager';
 import { AudioManager } from '../../systems/audio/AudioManager';
 import {
@@ -42,6 +43,9 @@ export const CatWardrobeModal: React.FC<CatWardrobeModalProps> = ({
   const unlockedAccSet = new Set(saveData.unlockedAccessories || []);
   const equipped = saveData.equippedAccessories || {};
   const equippedRod = getEquippedRod(saveData);
+  const accessoryImages = useMemo(() => Object.fromEntries(
+    Object.keys(CAT_ACCESSORIES).map(id => [id, generateAccessorySprite(id).toDataURL()])
+  ), []);
 
   // Equip / switch cat breed
   const handleEquipBreed = (breedId: CatBreed) => {
@@ -92,13 +96,7 @@ export const CatWardrobeModal: React.FC<CatWardrobeModalProps> = ({
     ctx.fill();
     ctx.restore();
 
-    // 2. Equipped Cape (behind body for front facing)
-    if (equipped.cape) {
-      const capeCanvas = generateAccessorySprite(equipped.cape);
-      const capeW = 22 * scale;
-      const capeH = 18 * scale;
-      ctx.drawImage(capeCanvas, Math.round(centerX - capeW / 2), Math.round(baselineY - 21 * scale), Math.round(capeW), Math.round(capeH));
-    }
+    drawCatAccessoryLayer(ctx, equipped, 'down', 'idle', 'under', centerX, baselineY, 44 * scale, false);
 
     // 3. Cat Sprite (Character Pack or procedural fallback)
     const loader = CharacterPackLoader.getInstance();
@@ -126,32 +124,7 @@ export const CatWardrobeModal: React.FC<CatWardrobeModalProps> = ({
       );
     }
 
-    // 4. Equipped Charm (around collar)
-    if (equipped.charm) {
-      const charmCanvas = generateAccessorySprite(equipped.charm);
-      const charmSz = 13 * scale;
-      ctx.drawImage(
-        charmCanvas,
-        Math.round(centerX - charmSz / 2),
-        Math.round(baselineY - 14 * scale),
-        Math.round(charmSz),
-        Math.round(charmSz)
-      );
-    }
-
-    // 5. Equipped Hat (on top of head)
-    if (equipped.hat) {
-      const hatCanvas = generateAccessorySprite(equipped.hat);
-      const hatW = 24 * scale;
-      const hatH = 16 * scale;
-      ctx.drawImage(
-        hatCanvas,
-        Math.round(centerX - hatW / 2),
-        Math.round(baselineY - 30 * scale),
-        Math.round(hatW),
-        Math.round(hatH)
-      );
-    }
+    drawCatAccessoryLayer(ctx, equipped, 'down', 'idle', 'over', centerX, baselineY, 44 * scale, false);
   }, [currentBreed, equipped.hat, equipped.cape, equipped.charm, equippedRod.id, equippedRod.lineColor]);
 
   // Filter accessories list
@@ -488,7 +461,11 @@ export const CatWardrobeModal: React.FC<CatWardrobeModalProps> = ({
                       {/* Top Bar: Icon, Slot & Rarity */}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '22px' }}>{acc.icon}</span>
+                          <img
+                            src={accessoryImages[acc.id]}
+                            alt=""
+                            style={{ width: '28px', height: '28px', objectFit: 'contain', imageRendering: 'pixelated' }}
+                          />
                           <span style={{ fontSize: '8px', color: '#94a3b8', background: '#1e1b4b', padding: '2px 5px' }}>
                             {acc.type.toUpperCase()}
                           </span>

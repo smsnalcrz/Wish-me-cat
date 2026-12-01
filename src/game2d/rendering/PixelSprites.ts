@@ -837,24 +837,50 @@ export function generateCreatureSprite(modelType: string, rarity: CreatureRarity
 // ============================================================================
 // 3. 2D PIXEL BOBBER SPRITE
 // ============================================================================
-export function generateStarBobberSprite(): HTMLCanvasElement {
-  const { canvas, ctx } = createPixelCanvas(16, 16);
-  const matrix = [
-    "......YY......",
-    ".....YYYY.....",
-    "....YYYYYY....",
-    "...YYWWWWYY...",
-    "..YYWWWWWWYY..",
-    "...YYWWWWYY...",
-    "....YYYYYY....",
-    ".....YYYY.....",
-    "......YY......"
-  ];
-  const colors = {
-    Y: '#f59e0b',
-    W: '#fef08a'
-  };
-  drawPixelMatrix(ctx, matrix, colors, 1, 3, 1);
+export function generateNovaBeaconBobberSprite(biting = false): HTMLCanvasElement {
+  const { canvas, ctx } = createPixelCanvas(24, 30);
+
+  // Gold orbit is visible behind the blue beacon housing.
+  ctx.fillStyle = biting ? '#fda4af' : '#b45309';
+  ctx.fillRect(4, 14, 16, 2);
+  ctx.fillRect(2, 15, 20, 2);
+  ctx.fillRect(0, 17, 5, 2);
+  ctx.fillRect(19, 17, 5, 2);
+  ctx.fillStyle = biting ? '#fef08a' : '#facc15';
+  ctx.fillRect(2, 14, 5, 1);
+  ctx.fillRect(17, 14, 5, 1);
+
+  // Antenna, dark case, cyan lens, and pointed anchor match the shop item.
+  ctx.fillStyle = biting ? '#fff1f2' : '#f472b6';
+  ctx.fillRect(11, 1, 3, 3);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(12, 4, 1, 4);
+  ctx.fillStyle = '#082f49';
+  ctx.fillRect(9, 7, 7, 2);
+  ctx.fillRect(7, 9, 11, 3);
+  ctx.fillRect(6, 12, 13, 9);
+  ctx.fillRect(8, 21, 9, 3);
+  ctx.fillRect(10, 24, 5, 2);
+  ctx.fillStyle = '#0284c7';
+  ctx.fillRect(8, 11, 9, 11);
+  ctx.fillStyle = biting ? '#e0f2fe' : '#38bdf8';
+  ctx.fillRect(9, 12, 7, 9);
+  ctx.fillStyle = '#e0f2fe';
+  ctx.fillRect(10, 13, 4, 6);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(10, 14, 2, 4);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(10, 24, 5, 2);
+  ctx.fillRect(11, 26, 3, 2);
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(12, 28, 1, 1);
+
+  // Near side of the orbit passes in front of the body.
+  ctx.fillStyle = biting ? '#fff7ed' : '#fde68a';
+  ctx.fillRect(2, 18, 5, 1);
+  ctx.fillRect(18, 18, 4, 1);
+  ctx.fillRect(6, 20, 4, 1);
+  ctx.fillRect(15, 20, 4, 1);
   return canvas;
 }
 
