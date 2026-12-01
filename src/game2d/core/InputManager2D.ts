@@ -13,26 +13,45 @@ export class InputManager2D {
     this.setupListeners();
   }
 
+  private handleKeyDown = (e: KeyboardEvent): void => {
+    if (this.isMovementLocked || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    this.keys[e.code] = true;
+    if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+  };
+
+  private handleKeyUp = (e: KeyboardEvent): void => {
+    this.keys[e.code] = false;
+  };
+
+  private handleBlur = (): void => {
+    this.clearMovement();
+  };
+
   private setupListeners(): void {
-    window.addEventListener('keydown', (e) => {
-      this.keys[e.code] = true;
-    });
+    window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keyup', this.handleKeyUp);
+    window.addEventListener('blur', this.handleBlur);
+  }
 
-    window.addEventListener('keyup', (e) => {
-      this.keys[e.code] = false;
-    });
+  public destroy(): void {
+    window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keyup', this.handleKeyUp);
+    window.removeEventListener('blur', this.handleBlur);
+  }
 
-    // Reset keys on window blur to prevent sticky movement
-    window.addEventListener('blur', () => {
-      this.keys = {};
-    });
+  private clearMovement(): void {
+    this.keys = {};
+    this.virtualJoystickVector = { x: 0, y: 0 };
+    this.virtualIsRunning = false;
   }
 
   public setMovementLocked(locked: boolean): void {
+    if (locked !== this.isMovementLocked) this.clearMovement();
     this.isMovementLocked = locked;
   }
 
   public setVirtualJoystick(vector: { x: number; y: number }, isRunning: boolean): void {
+    if (this.isMovementLocked) return;
     this.virtualJoystickVector = vector;
     this.virtualIsRunning = isRunning;
   }

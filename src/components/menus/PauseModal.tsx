@@ -9,9 +9,10 @@ interface PauseModalProps {
   onClose: () => void;
   onUpdateSave: (newSave: SaveData) => void;
   onNotify: (title: string, msg: string) => void;
+  isTouch: boolean;
 }
 
-export const PauseModal: React.FC<PauseModalProps> = ({ saveData, onClose, onUpdateSave, onNotify }) => {
+export const PauseModal: React.FC<PauseModalProps> = ({ saveData, onClose, onUpdateSave, onNotify, isTouch }) => {
   const audio = AudioManager.getInstance();
   const currentBgm = saveData.bgmTrack || audio.getCurrentTrack();
 
@@ -50,7 +51,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({ saveData, onClose, onUpd
       <div className="cosmic-panel modal-card pixel-panel" style={{ maxWidth: '540px' }}>
         <div className="modal-header">
           <div className="modal-title">GAME PAUSED</div>
-          <button className="close-btn" onClick={onClose}><PixelCloseIcon size={18} /></button>
+          <button className="close-btn" onClick={onClose} aria-label="Close game menu"><PixelCloseIcon size={18} /></button>
         </div>
 
         {/* Audio Volume Sliders */}
@@ -148,11 +149,22 @@ export const PauseModal: React.FC<PauseModalProps> = ({ saveData, onClose, onUpd
         {/* Controls Quick Guide */}
         <div style={{ background: '#0a081a', padding: '12px 14px', border: '2px solid #281f4a', fontSize: '12px', color: '#cbd5e1', lineHeight: 1.6 }}>
           <div style={{ color: '#fbbf24', fontFamily: 'var(--font-heading)', fontSize: '10px', marginBottom: '6px' }}>2D CONTROLS GUIDE:</div>
-          <div>• <strong>WASD / Arrow Keys</strong> : Walk Across Island</div>
-          <div>• <strong>Shift</strong> : Sprint / Fast Walk</div>
-          <div>• <strong>[E] / Click</strong> : Interact with Piers & Stations</div>
-          <div>• <strong>Spacebar / Click</strong> : Timing Reel in Minigame</div>
-          <div>• <strong>Esc</strong> : Close Menu / Pause</div>
+          {isTouch ? (
+            <>
+              <div>• Drag the lower-left pad to move.</div>
+              <div>• Tap RUN to sprint; tap it again to walk.</div>
+              <div>• Tap the nearby action to fish or visit a station.</div>
+              <div>• Tap REEL IN when the marker enters the catch zone.</div>
+            </>
+          ) : (
+            <>
+              <div>• <strong>WASD / Arrow Keys</strong> : Walk Across Island</div>
+              <div>• <strong>Shift</strong> : Sprint / Fast Walk</div>
+              <div>• <strong>[E] / Click</strong> : Interact with Piers & Stations</div>
+              <div>• <strong>Spacebar / Click</strong> : Timing Reel in Minigame</div>
+              <div>• <strong>Esc</strong> : Close Menu / Pause</div>
+            </>
+          )}
         </div>
 
         {/* Action Buttons */}

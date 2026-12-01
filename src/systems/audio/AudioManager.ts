@@ -151,6 +151,11 @@ export class AudioManager {
     }
   }
 
+  public setMuted(muted: boolean): void {
+    this.isMuted = muted;
+    if (this.bgmAudio) this.bgmAudio.volume = muted ? 0 : this.masterVol * this.bgmVol;
+  }
+
   // --- Procedural Web Audio API sound synthesis ---
 
   public playClick(): void {

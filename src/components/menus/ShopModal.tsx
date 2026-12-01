@@ -55,13 +55,12 @@ export const ShopModal: React.FC<ShopModalProps> = ({ saveData, onClose, onUpdat
     const newSave = {
       ...saveData,
       stardust: saveData.stardust - upgradeCost,
-      [levelKey]: currentLevel + 1
+      [levelKey]: currentLevel + 1,
+      questProgress: { ...saveData.questProgress, quest_04: 1 },
+      completedQuestIds: saveData.completedQuestIds.includes('quest_04')
+        ? saveData.completedQuestIds
+        : [...saveData.completedQuestIds, 'quest_04']
     };
-
-    // Check quest 04 (Upgrade gear)
-    if (!newSave.completedQuestIds.includes('quest_04')) {
-      newSave.completedQuestIds.push('quest_04');
-    }
 
     SaveManager.save(newSave);
     onUpdateSave(newSave);

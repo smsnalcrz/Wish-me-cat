@@ -34,10 +34,10 @@ export function detectDevice(): DeviceInfo {
 
   // OS Detection
   let osName = 'Unknown OS';
-  if (/windows/i.test(ua)) osName = 'Windows';
-  else if (/macintosh|mac os x/i.test(ua)) osName = 'macOS';
+  if (/iphone|ipad|ipod/i.test(ua)) osName = 'iOS';
   else if (/android/i.test(ua)) osName = 'Android';
-  else if (/iphone|ipad|ipod/i.test(ua)) osName = 'iOS';
+  else if (/windows/i.test(ua)) osName = 'Windows';
+  else if (/macintosh|mac os x/i.test(ua)) osName = 'macOS';
   else if (/linux/i.test(ua)) osName = 'Linux';
 
   // Mobile & Tablet Detection

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SaveData } from '../../types/game';
 import { DeviceInfo, toggleFullscreen } from '../../utils/deviceDetection';
 import { PixelStardustIcon, PixelCatIcon, PixelAudioIcon } from './PixelIcons';
@@ -20,10 +20,19 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   isMuted,
   onToggleMute
 }) => {
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
-  const hasExistingSave = saveData.playerLevel > 1 || saveData.stardust > 100 || (saveData.discoveredCreatureIds && saveData.discoveredCreatureIds.length > 0);
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const hasExistingSave = saveData.playerLevel > 1 || saveData.stardust !== 100 ||
+    saveData.wishTokens !== 3 || saveData.totalWishesMade > 0 ||
+    saveData.currentRegionId !== 'region_moonpool' || saveData.catBreed !== 'celestial' ||
+    saveData.discoveredCreatureIds.length > 0 || saveData.completedQuestIds.length > 0;
 
   const handleFullscreenClick = async () => {
     const fs = await toggleFullscreen();

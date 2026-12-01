@@ -14,7 +14,7 @@ import { RegionModal } from './components/menus/RegionModal';
 import { PauseModal } from './components/menus/PauseModal';
 import { CatWardrobeModal } from './components/menus/CatWardrobeModal';
 import { WishModal } from './components/menus/WishModal';
-import { SaveManager, DEFAULT_SAVE } from './systems/save/SaveManager';
+import { SaveManager } from './systems/save/SaveManager';
 import { AudioManager } from './systems/audio/AudioManager';
 import { FishingSystem2D, MinigameState2D } from './game2d/fishing/FishingSystem2D';
 import { GameEngine2D } from './game2d/core/GameEngine2D';
@@ -23,7 +23,7 @@ import { GameState, CatchResult, SaveData, RegionData, CatBreed } from './types/
 import './styles/game.css';
 
 export const App: React.FC = () => {
-  const [saveData, setSaveData] = useState<SaveData>(DEFAULT_SAVE);
+  const [saveData, setSaveData] = useState<SaveData>(() => ({ ...SaveManager.load() }));
   const [gameState, setGameState] = useState<GameState>('exploring');
   const [interactionPrompt, setInteractionPrompt] = useState<string | null>(null);
   const [minigameState, setMinigameState] = useState<MinigameState2D | null>(null);
@@ -36,14 +36,11 @@ export const App: React.FC = () => {
 
   const fishingSystemRef = useRef<FishingSystem2D | null>(null);
   const gameEngineRef = useRef<GameEngine2D | null>(null);
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audio = AudioManager.getInstance();
 
   useEffect(() => {
-    // 1. Load initial game save
-    const loaded = SaveManager.load();
-    setSaveData({ ...loaded });
-
-    // 2. Track device/orientation updates
+    // Track device/orientation updates
     const handleDeviceUpdate = () => {
       setDeviceInfo(detectDevice());
     };
@@ -60,6 +57,7 @@ export const App: React.FC = () => {
 
     // 4. Global keyboard shortcuts
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (!hasEnteredGame || e.repeat) return;
       if (e.code === 'Escape') {
         // If pointer lock / Shift Lock is active, let Esc release pointer lock without opening pause menu!
         if (document.pointerLockElement) {
@@ -83,7 +81,7 @@ export const App: React.FC = () => {
         }
       } else if (e.code === 'Space') {
         // Spacebar action for fishing bite reaction and minigame timing!
-        if (gameState === 'bite' || gameState === 'minigame') {
+        if (!activeModal && (gameState === 'bite' || gameState === 'minigame')) {
           e.preventDefault();
           fishingSystemRef.current?.handleActionInput();
         }
@@ -97,16 +95,22 @@ export const App: React.FC = () => {
       window.removeEventListener('open-modal', handleOpenModal);
       window.removeEventListener('keydown', handleGlobalKeyDown);
     };
-  }, [gameState, interactionPrompt, activeModal, catchResult]);
+  }, [gameState, interactionPrompt, activeModal, catchResult, hasEnteredGame]);
+
+  useEffect(() => () => {
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+  }, []);
 
   const showToast = (title: string, message: string) => {
     setToast({ title, message });
-    setTimeout(() => {
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    toastTimeoutRef.current = setTimeout(() => {
       setToast(null);
     }, 3800);
   };
 
   const handleStartGame = () => {
+    audio.setVolumes(saveData.masterVolume, saveData.bgmVolume, saveData.sfxVolume);
     audio.startBGM(saveData.bgmTrack || 'space_sprinkles');
     setHasEnteredGame(true);
   };
@@ -149,7 +153,7 @@ export const App: React.FC = () => {
 
   const handleTravelToRegion = (region: RegionData) => {
     const newSave = {
-      ...saveData,
+      ...SaveManager.getData(),
       currentRegionId: region.id
     };
     SaveManager.save(newSave);
@@ -159,8 +163,9 @@ export const App: React.FC = () => {
   };
 
   const toggleMute = () => {
-    setIsMuted(!isMuted);
-    audio.setVolumes(isMuted ? 1.0 : 0, isMuted ? 0.7 : 0, isMuted ? 0.9 : 0);
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    audio.setMuted(nextMuted);
   };
 
   return (
@@ -171,7 +176,10 @@ export const App: React.FC = () => {
         onStateChange={setGameState}
         onPromptChange={setInteractionPrompt}
         onMinigameUpdate={setMinigameState}
-        onCatchSuccess={setCatchResult}
+        onCatchSuccess={(result) => {
+          setSaveData({ ...SaveManager.getData() });
+          setCatchResult(result);
+        }}
         onNotification={showToast}
         registerFishingSystem={(fs) => { fishingSystemRef.current = fs; }}
         registerEngine={(eng) => { gameEngineRef.current = eng; }}
@@ -180,6 +188,7 @@ export const App: React.FC = () => {
         equippedRodId={saveData.equippedRodId}
         equippedAccessories={saveData.equippedAccessories}
         rodLevel={saveData.rodLevel}
+        isPaused={!hasEnteredGame || !!activeModal || !!catchResult}
       />
 
       {/* Main Game HUD (Active once inside game) */}
@@ -206,11 +215,10 @@ export const App: React.FC = () => {
         gameState={gameState}
         interactionPrompt={!activeModal && !catchResult ? interactionPrompt : null}
         onInteract={handlePromptAction}
-        onMinigameAction={handleMinigameAction}
         onMoveVector={(vector, isRunning) => {
           gameEngineRef.current?.input.setVirtualJoystick(vector, isRunning);
         }}
-        isVisible={hasEnteredGame && (deviceInfo.isTouch || deviceInfo.isMobile)}
+        isVisible={hasEnteredGame && !activeModal && !catchResult && (deviceInfo.isTouch || deviceInfo.isMobile)}
       />
 
       {/* Welcome & Title Screen Overlay */}
@@ -230,6 +238,7 @@ export const App: React.FC = () => {
         <MinigameOverlay
           minigame={minigameState}
           onActionClick={handleMinigameAction}
+          isTouch={deviceInfo.isTouch || deviceInfo.isMobile}
         />
       )}
 
@@ -320,6 +329,7 @@ export const App: React.FC = () => {
           onClose={() => setActiveModal(null)}
           onUpdateSave={setSaveData}
           onNotify={showToast}
+          isTouch={deviceInfo.isTouch || deviceInfo.isMobile}
         />
       )}
     </div>

@@ -11,6 +11,7 @@ import { InteractiveStation2D } from '../world/Station2D';
 import { CREATURES, rollVariant, rollWeight, calculateStardustReward, calculateExpReward } from '../../data/creatures';
 import { EQUIPMENT, getStatValue, getEquippedRod } from '../../data/equipment';
 import { CONSTELLATIONS } from '../../data/constellations';
+import { QUESTS } from '../../data/quests';
 import { SaveManager } from '../../systems/save/SaveManager';
 import { AudioManager } from '../../systems/audio/AudioManager';
 import { WishManager } from '../../systems/wishing/WishManager';
@@ -509,6 +510,14 @@ export class FishingSystem2D {
     }
     progress['quest_03'] = (progress['quest_03'] || 0) + stardust;
     progress['quest_05'] = saveData.discoveredCreatureIds.length;
+
+    for (const quest of QUESTS) {
+      if (quest.type === 'upgrade_gear') continue;
+      if ((progress[quest.id] || 0) >= quest.targetCount && !saveData.completedQuestIds.includes(quest.id)) {
+        saveData.completedQuestIds.push(quest.id);
+        this.onNotification?.('QUEST COMPLETE!', `${quest.title} complete! Claim your reward at the Quest Board.`);
+      }
+    }
 
     SaveManager.save(saveData);
   }

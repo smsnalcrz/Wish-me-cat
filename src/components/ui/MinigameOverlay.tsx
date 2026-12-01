@@ -5,9 +5,10 @@ import { PixelStardustIcon } from './PixelIcons';
 interface MinigameOverlayProps {
   minigame: MinigameState2D;
   onActionClick: () => void;
+  isTouch: boolean;
 }
 
-export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({ minigame, onActionClick }) => {
+export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({ minigame, onActionClick, isTouch }) => {
   const safeZoneLeftPct = Math.max(1, Math.min(99 - minigame.safeZoneWidth * 100, (minigame.safeZoneCenter - minigame.safeZoneWidth * 0.5) * 100));
   const safeZoneWidthPct = minigame.safeZoneWidth * 100;
   const cursorLeftPct = Math.max(1.5, Math.min(98.5, minigame.cursor * 100));
@@ -183,11 +184,13 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({ minigame, onAc
             <span style={{ color: '#4ade80' }}>GOOD CATCH! (+1 REEL)</span>
           )}
           {minigame.lastAction === 'miss' && (
-            <span style={{ color: '#f43f5e' }}>MISS! LINE TENSION DROPPED!</span>
+            <span style={{ color: '#f43f5e' }}>MISS! LINE STRAIN INCREASED!</span>
           )}
           {!minigame.lastAction && (
             <span className="minigame-instruction">
-              PRESS <strong style={{ color: '#facc15' }}>[SPACE]</strong> OR <strong style={{ color: '#facc15' }}>CLICK</strong> IN CATCH ZONE!
+              {isTouch ? 'TAP REEL IN WHEN THE MARKER ENTERS THE CATCH ZONE!' : <>
+                PRESS <strong style={{ color: '#facc15' }}>[SPACE]</strong> OR <strong style={{ color: '#facc15' }}>CLICK</strong> IN CATCH ZONE!
+              </>}
             </span>
           )}
         </div>
@@ -200,7 +203,7 @@ export const MinigameOverlay: React.FC<MinigameOverlayProps> = ({ minigame, onAc
             onActionClick();
           }}
         >
-          <span>✦ REEL IN! (SPACE / CLICK) ✦</span>
+          <span>{isTouch ? '✦ REEL IN! ✦' : '✦ REEL IN! (SPACE / CLICK) ✦'}</span>
         </button>
       </div>
     </div>

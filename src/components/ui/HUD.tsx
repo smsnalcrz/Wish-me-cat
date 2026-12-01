@@ -81,23 +81,24 @@ export const HUD: React.FC<HUDProps> = ({
         </div>
 
         {/* Currency & Action shortcuts */}
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <div
-            className="cosmic-panel currency-badge pointer-events-auto"
+        <div className="hud-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="cosmic-panel currency-badge wish-token-badge pointer-events-auto"
             onClick={onOpenWishing}
             style={{ cursor: 'pointer', background: '#0e0c29', borderColor: '#7c3aed' }}
             title="Celestial Wish Tokens - Click to Visit Fountain"
           >
             <span style={{ fontSize: '15px' }}>⭐</span>
             <span style={{ color: '#fef08a' }}>{saveData.wishTokens || 0} WISHES</span>
-          </div>
+          </button>
 
-          <div className="cosmic-panel currency-badge pointer-events-auto">
+          <div className="cosmic-panel currency-badge stardust-badge pointer-events-auto">
             <PixelStardustIcon size={20} />
             <span>{saveData.stardust.toLocaleString()} STARDUST</span>
           </div>
 
-          <div className="quick-buttons pointer-events-auto">
+          <div className="quick-buttons pointer-events-auto" aria-label="Game menu shortcuts">
             <button
               className="quick-action-btn"
               onClick={onOpenWishing}
@@ -221,12 +222,16 @@ export const HUD: React.FC<HUDProps> = ({
         </div>
       )}
 
-      {/* In-world station pill handles interaction prompt seamlessly on canvas without HUD collision */}
+      {interactionPrompt && (
+        <button type="button" className="prompt-banner pointer-events-auto" onClick={onInteract}>
+          {interactionPrompt}
+        </button>
+      )}
 
       {/* Bottom HUD */}
       <div className="hud-bottom">
         {/* Current Region info */}
-        <div className="cosmic-panel location-info pointer-events-auto" onClick={onOpenRegions} style={{ cursor: 'pointer' }}>
+        <button type="button" className="cosmic-panel location-info pointer-events-auto" onClick={onOpenRegions} style={{ cursor: 'pointer' }}>
           <div className="region-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <PixelRegionIcon size={16} />
             <span>{currentRegion.name}</span>
@@ -235,11 +240,11 @@ export const HUD: React.FC<HUDProps> = ({
             <PixelFishingRodIcon size={14} />
             <span>{equippedRod.name} (Lv.{saveData.rodLevel})</span>
           </div>
-        </div>
+        </button>
 
         {/* Mini Quest Tracker */}
         {activeQuest && (
-          <div className="cosmic-panel mini-quest-card pointer-events-auto" onClick={onOpenQuests} style={{ cursor: 'pointer' }}>
+          <button type="button" className="cosmic-panel mini-quest-card pointer-events-auto" onClick={onOpenQuests} style={{ cursor: 'pointer' }}>
             <div className="mini-quest-title" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <PixelQuestIcon size={16} />
               <span>ACTIVE QUEST</span>
@@ -248,7 +253,7 @@ export const HUD: React.FC<HUDProps> = ({
             <div style={{ fontSize: '11px', color: isQuestDone ? '#4ade80' : '#38bdf8', fontFamily: 'var(--font-heading)' }}>
               {isQuestDone ? '★ READY TO CLAIM!' : `PROGRESS: ${currentProgress} / ${activeQuest.targetCount}`}
             </div>
-          </div>
+          </button>
         )}
       </div>
     </div>

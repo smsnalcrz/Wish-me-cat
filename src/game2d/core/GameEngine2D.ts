@@ -34,10 +34,13 @@ export class GameEngine2D {
   public fishing: FishingSystem2D;
 
   private isRunning: boolean = false;
+  private isPaused: boolean = false;
   private lastTime: number = 0;
   private lastTouchTime: number = 0;
   private animFrameId: number | null = null;
   private callbacks: GameEngine2DCallbacks;
+  private handleMouseDown?: (event: MouseEvent) => void;
+  private handleTouchStart?: (event: TouchEvent) => void;
 
   // Active Interactive Station Prompt
   public currentPromptStation: InteractiveStation2D | null = null;
@@ -77,6 +80,7 @@ export class GameEngine2D {
 
     // Click and touch handler for interactions, cat petting, and minigames
     const handlePointerAction = (clientX: number, clientY: number) => {
+      if (this.isPaused) return;
       if (this.fishing.state === 'minigame') {
         this.fishing.handleActionInput();
       } else if (this.fishing.state === 'exploring') {
@@ -98,21 +102,23 @@ export class GameEngine2D {
       }
     };
 
-    this.canvas.addEventListener('mousedown', (e) => {
+    this.handleMouseDown = (e) => {
       // Suppress simulated compatibility mousedown events fired by mobile browsers after touchstart
       if (performance.now() - this.lastTouchTime < 500) return;
       if (e.button === 0) {
         handlePointerAction(e.clientX, e.clientY);
       }
-    });
+    };
 
-    this.canvas.addEventListener('touchstart', (e) => {
+    this.handleTouchStart = (e) => {
       this.lastTouchTime = performance.now();
       if (e.touches.length > 0) {
         const touch = e.touches[0];
         handlePointerAction(touch.clientX, touch.clientY);
       }
-    }, { passive: true });
+    };
+    this.canvas.addEventListener('mousedown', this.handleMouseDown);
+    this.canvas.addEventListener('touchstart', this.handleTouchStart, { passive: true });
   }
 
   private handleResize = (): void => {
@@ -161,6 +167,15 @@ export class GameEngine2D {
     this.stop();
     window.removeEventListener('resize', this.handleResize);
     window.removeEventListener('orientationchange', this.handleResize);
+    if (this.handleMouseDown) this.canvas.removeEventListener('mousedown', this.handleMouseDown);
+    if (this.handleTouchStart) this.canvas.removeEventListener('touchstart', this.handleTouchStart);
+    this.input.destroy();
+  }
+
+  public setPaused(paused: boolean): void {
+    if (this.isPaused === paused) return;
+    this.isPaused = paused;
+    this.input.setMovementLocked(paused);
   }
 
   public setCatBreed(breed: CatBreed): void {
@@ -172,6 +187,7 @@ export class GameEngine2D {
   }
 
   public triggerCurrentInteraction(): void {
+    if (this.isPaused || this.fishing.state !== 'exploring') return;
     const station = this.currentPromptStation;
     if (!station) return;
 
@@ -205,6 +221,7 @@ export class GameEngine2D {
   };
 
   private update(delta: number, time: number): void {
+    if (this.isPaused) return;
     // 1. Gather player movement input
     const isExploring = this.fishing.state === 'exploring';
     const moveInput = isExploring ? this.input.getMovementVector() : { dx: 0, dy: 0, isRunning: false };

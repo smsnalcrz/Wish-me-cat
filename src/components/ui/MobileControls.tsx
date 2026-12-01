@@ -1,12 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { GameState } from '../../types/game';
-import { PixelFishingRodIcon, PixelStardustIcon } from './PixelIcons';
+import { PixelFishingRodIcon } from './PixelIcons';
 
 interface MobileControlsProps {
   gameState: GameState;
   interactionPrompt: string | null;
   onInteract: () => void;
-  onMinigameAction: () => void;
   onMoveVector: (vector: { x: number; y: number }, isRunning: boolean) => void;
   isVisible: boolean;
 }
@@ -15,7 +14,6 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
   gameState,
   interactionPrompt,
   onInteract,
-  onMinigameAction,
   onMoveVector,
   isVisible
 }) => {
@@ -29,7 +27,14 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
   const maxRadius = 50;
 
   const isExploring = gameState === 'exploring';
-  const isFishingMinigame = gameState === 'bite' || gameState === 'minigame';
+
+  useEffect(() => {
+    if (isVisible && isExploring) return;
+    touchIdRef.current = null;
+    setKnobPos({ x: 0, y: 0 });
+    setIsJoystickActive(false);
+    onMoveVector({ x: 0, y: 0 }, false);
+  }, [isVisible, isExploring]);
 
   const handleJoystickTouchStart = (e: React.TouchEvent) => {
     e.stopPropagation();
@@ -160,6 +165,21 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
           touchAction: 'none'
         }}
       >
+        {isExploring && (
+          <button
+            type="button"
+            className="cosmic-button mobile-run-button"
+            aria-pressed={isRunning}
+            onClick={(e) => {
+              e.stopPropagation();
+              const nextRunning = !isRunning;
+              setIsRunning(nextRunning);
+              onMoveVector({ x: knobPos.x / maxRadius, y: knobPos.y / maxRadius }, nextRunning);
+            }}
+          >
+            {isRunning ? '⚡ RUN ON' : '⚡ RUN'}
+          </button>
+        )}
         {/* Primary Interact / Cast Button */}
         {isExploring && interactionPrompt && (
           <button
@@ -168,21 +188,10 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
             style={{ padding: '12px 18px', background: '#0284c7', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <PixelFishingRodIcon size={18} />
-            <span>{interactionPrompt.includes('Fish') ? 'CAST ROD' : 'INTERACT'}</span>
+            <span>{interactionPrompt.includes('Fish') ? 'CAST ROD' : interactionPrompt.replace('Press [E] to ', '').toUpperCase()}</span>
           </button>
         )}
 
-        {/* Reeling Minigame Action Button */}
-        {isFishingMinigame && (
-          <button
-            className="cosmic-button"
-            onClick={(e) => { e.stopPropagation(); onMinigameAction(); }}
-            style={{ padding: '14px 22px', background: '#f59e0b', color: '#000', display: 'flex', alignItems: 'center', gap: '8px' }}
-          >
-            <PixelStardustIcon size={20} color="#000" />
-            <span>✦ REEL IN! ✦</span>
-          </button>
-        )}
       </div>
     </div>
   );

@@ -38,8 +38,10 @@ export const DEFAULT_SAVE: SaveData = {
   equippedRodId: 'rod_starlight'
 };
 
+const createDefaultSave = (): SaveData => JSON.parse(JSON.stringify(DEFAULT_SAVE)) as SaveData;
+
 export class SaveManager {
-  private static data: SaveData = { ...DEFAULT_SAVE };
+  private static data: SaveData = createDefaultSave();
 
   public static load(): SaveData {
     try {
@@ -48,7 +50,7 @@ export class SaveManager {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed.playerLevel === 'number') {
           this.data = {
-            ...DEFAULT_SAVE,
+            ...createDefaultSave(),
             ...parsed,
             wishTokens: typeof parsed.wishTokens === 'number' ? parsed.wishTokens : 3,
             totalWishesMade: parsed.totalWishesMade || 0,
@@ -64,7 +66,7 @@ export class SaveManager {
     } catch (e) {
       console.warn('[SaveManager] Failed to read save from localStorage, using default:', e);
     }
-    this.data = { ...DEFAULT_SAVE };
+    this.data = createDefaultSave();
     this.save();
     return this.data;
   }
@@ -91,7 +93,7 @@ export class SaveManager {
     } catch (e) {
       console.error(e);
     }
-    this.data = { ...DEFAULT_SAVE };
+    this.data = createDefaultSave();
     this.save();
     return this.data;
   }

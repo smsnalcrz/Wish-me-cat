@@ -34,6 +34,7 @@ export const QuestModal: React.FC<QuestModalProps> = ({ saveData, onClose, onUpd
       stardust: saveData.stardust + quest.rewardStardust,
       playerLevel: newLvl,
       playerExp: newExp,
+      wishTokens: saveData.wishTokens + (newLvl - saveData.playerLevel),
       claimedQuestIds: [...saveData.claimedQuestIds, quest.id]
     };
 

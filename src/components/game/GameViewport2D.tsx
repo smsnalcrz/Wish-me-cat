@@ -23,6 +23,7 @@ interface GameViewport2DProps {
   equippedRodId?: string;
   equippedAccessories?: { hat?: string; cape?: string; charm?: string };
   rodLevel?: number;
+  isPaused: boolean;
 }
 
 export const GameViewport2D: React.FC<GameViewport2DProps> = ({
@@ -38,6 +39,7 @@ export const GameViewport2D: React.FC<GameViewport2DProps> = ({
   catBreed = 'celestial',
   equippedRodId,
   equippedAccessories,
+  isPaused,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine2D | null>(null);
@@ -59,6 +61,7 @@ export const GameViewport2D: React.FC<GameViewport2DProps> = ({
     );
 
     engineRef.current = engine;
+    engine.setPaused(isPaused);
     registerFishingSystem(engine.fishing);
     registerEngine?.(engine);
 
@@ -66,8 +69,13 @@ export const GameViewport2D: React.FC<GameViewport2DProps> = ({
 
     return () => {
       engine.destroy();
+      engineRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    engineRef.current?.setPaused(isPaused);
+  }, [isPaused]);
 
   // Update breed in real-time when changed
   useEffect(() => {
